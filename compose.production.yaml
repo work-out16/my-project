@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in the root .env file}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in the root .env file}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  shop:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      PORT: 8000
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the root .env file}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in the root .env file}
+      ADMIN_NAME: ${ADMIN_NAME:?Set ADMIN_NAME in the root .env file}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in the root .env file}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in the root .env file}
+      SEED_SAMPLE_DATA: ${SEED_SAMPLE_DATA:-true}
+      SEED_DEMO_DATA: "false"
+      TRUST_PROXY: "true"
+      FRONTEND_URL: ${FRONTEND_URL:?Set the public HTTPS shop URL in the root .env file}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      STORE_NAME: ${STORE_NAME:-EtechStar IT Solutions P.LC}
+      STORE_EMAIL: ${STORE_EMAIL:-info@etechstar.com}
+      STORE_PHONE: ${STORE_PHONE:-+251 900 000 000}
+      STORE_ADDRESS: ${STORE_ADDRESS:-Addis Ababa, Ethiopia}
+      CURRENCY: ${CURRENCY:-ETB}
+      SHIPPING_FEE: ${SHIPPING_FEE:-150}
+      FREE_SHIPPING_THRESHOLD: ${FREE_SHIPPING_THRESHOLD:-5000}
+      CHAPA_SECRET_KEY: ${CHAPA_SECRET_KEY:-}
+      CHAPA_WEBHOOK_SECRET: ${CHAPA_WEBHOOK_SECRET:-}
+    ports:
+      - "${SHOP_PORT:-8000}:8000"
+    volumes:
+      - shop_instance:/app/backend/instance
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  postgres_data:
+  shop_instance:

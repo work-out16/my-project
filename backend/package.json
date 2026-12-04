@@ -1,0 +1,9 @@
+{
+  "name": "etechstar-backend",
+  "private": true,
+  "description": "Convenience wrappers: the backend is Python/Flask — these just delegate to python run.py. Prefer 'python run.py' directly (activate .venv first).",
+  "scripts": {
+    "dev": "python run.py",
+    "start": "python run.py"
+  }
+}
